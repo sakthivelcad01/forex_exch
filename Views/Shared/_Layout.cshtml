@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Global FX Live</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/forex_exchange.styles.css" asp-append-version="true" />
+</head>
+<body class="dark-theme">
+    <header class="dashboard-header">
+        <div class="container-fluid d-flex align-items-center justify-content-between">
+            <a class="dashboard-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <div class="brand-logo">
+                    <i class="bi bi-currency-exchange"></i>
+                </div>
+                <span>Global <strong class="accent-text">FX Live</strong></span>
+            </a>
+            
+            <div class="header-actions">
+                <div class="live-indicator">
+                    <span class="pulse-dot"></span>
+                    <span class="indicator-text">Market Live</span>
+                </div>
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle light/dark theme">
+                    <i class="bi bi-sun-fill light-icon"></i>
+                    <i class="bi bi-moon-fill dark-icon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-fluid dashboard-container">
+        <main role="main" class="dashboard-main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="dashboard-footer">
+        <div class="container-fluid d-flex flex-column flex-md-row align-items-center justify-content-between">
+            <span class="copyright">&copy; 2026 - Global FX Live - Premium Forex Dashboard</span>
+            <div class="footer-links">
+                <a href="#" class="footer-link"><i class="bi bi-shield-lock-fill me-1"></i>Secure Data</a>
+                <span class="link-divider">|</span>
+                <a href="https://open.er-api.com" target="_blank" rel="noopener noreferrer" class="footer-link"><i class="bi bi-globe me-1"></i>Data Provider</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

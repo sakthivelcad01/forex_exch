@@ -1,0 +1,207 @@
+@model forex_exchange.Models.ForexDashboardViewModel
+@{
+    ViewData["Title"] = "Forex Live Dashboard";
+}
+
+<div class="row g-4">
+    <!-- Left Column: Converter & Live Analytics -->
+    <div class="col-lg-5 col-xl-4">
+        <div class="glass-card converter-card d-flex flex-column justify-content-between">
+            <div>
+                <h2 class="card-title">
+                    <i class="bi bi-calculator accent-text"></i>
+                    <span>Live Converter</span>
+                </h2>
+                
+                <div class="conversion-row">
+                    <!-- Base Currency Input -->
+                    <div class="converter-input-wrapper" id="base-input-container">
+                        <span class="input-label">From (Sell)</span>
+                        <div class="input-control-group">
+                            <input type="number" id="base-amount" class="currency-input" value="@Model.BaseAmount.ToString("F2")" step="any" min="0" autocomplete="off" />
+                            <button type="button" class="currency-select-trigger" id="base-currency-trigger" data-type="base">
+                                <span class="trigger-code">@Model.BaseCurrency</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Swap Button -->
+                    <div class="swap-btn-container">
+                        <button type="button" id="swap-currencies-btn" class="swap-btn" title="Swap Currencies">
+                            <i class="bi bi-arrow-down-up"></i>
+                        </button>
+                    </div>
+
+                    <!-- Target Currency Input -->
+                    <div class="converter-input-wrapper" id="target-input-container">
+                        <span class="input-label">To (Buy)</span>
+                        <div class="input-control-group">
+                            <input type="number" id="target-amount" class="currency-input" value="@Model.TargetAmount.ToString("F4")" step="any" min="0" autocomplete="off" />
+                            <button type="button" class="currency-select-trigger" id="target-currency-trigger" data-type="target">
+                                <span class="trigger-code">@Model.TargetCurrency</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Central Conversion Display -->
+                <div class="exchange-summary-container">
+                    <div class="summary-heading">Live Rate</div>
+                    <div class="summary-rate-display" id="exchange-rate-text">
+                        1 @Model.BaseCurrency = ~<span id="rate-value">@Model.TargetAmount.ToString("F4")</span> @Model.TargetCurrency
+                    </div>
+                    <div class="live-tick-indicator" id="live-tick-indicator">
+                        <i class="bi bi-clock-history"></i>
+                        <span>Last updated: @Model.LastUpdated</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Analytics (Bid, Ask, Spread) -->
+            <div class="mt-4 pt-4 border-top border-secondary-subtle">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="m-0 font-header" style="font-size: 0.95rem; font-weight: 600;">
+                        <i class="bi bi-activity text-primary me-2"></i>Live Market Feed
+                    </h5>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle" id="live-badge" style="font-size: 0.75rem;">Simulated Live</span>
+                </div>
+                
+                <table class="table table-borderless table-sm text-secondary m-0" style="font-size: 0.85rem;">
+                    <tbody>
+                        <tr>
+                            <td class="ps-0 py-1">Bid (Sell Price)</td>
+                            <td class="text-end pe-0 py-1 font-monospace text-primary fw-semibold" id="feed-bid">-</td>
+                        </tr>
+                        <tr>
+                            <td class="ps-0 py-1">Ask (Buy Price)</td>
+                            <td class="text-end pe-0 py-1 font-monospace text-primary fw-semibold" id="feed-ask">-</td>
+                        </tr>
+                        <tr>
+                            <td class="ps-0 py-1">Spread</td>
+                            <td class="text-end pe-0 py-1 font-monospace text-muted" id="feed-spread">-</td>
+                        </tr>
+                        <tr>
+                            <td class="ps-0 py-1">24h Change</td>
+                            <td class="text-end pe-0 py-1 font-monospace fw-semibold" id="feed-change">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- SVG Sparkline Trend -->
+                <div class="sparkline-container">
+                    <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem; margin-bottom: 2px;">
+                        <span>Live Sparkline</span>
+                        <span id="sparkline-status">Ticking...</span>
+                    </div>
+                    <svg id="sparkline-svg" class="sparkline-svg" viewBox="0 0 100 30" preserveAspectRatio="none">
+                        <path id="sparkline-path" d="" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Rates Grid for All Currencies -->
+    <div class="col-lg-7 col-xl-8">
+        <div class="glass-card">
+            <div class="grid-header">
+                <div>
+                    <h2 class="card-title m-0">
+                        <i class="bi bi-grid-3x3-gap accent-text"></i>
+                        <span>Exchange Rates</span>
+                    </h2>
+                    <p class="text-muted m-0 mt-1" style="font-size: 0.85rem;">
+                        All conversion rates relative to 1 <strong id="grid-base-code">@Model.BaseCurrency</strong>
+                    </p>
+                </div>
+                <div class="grid-search-wrapper">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="grid-search" class="grid-search-input" placeholder="Search currency code or name..." autocomplete="off" />
+                </div>
+            </div>
+
+            <!-- Currency Grid -->
+            <div class="currency-grid" id="currency-grid">
+                @foreach (var rate in Model.Rates.OrderBy(x => x.Key))
+                {
+                    var isSelectedBase = rate.Key == Model.BaseCurrency;
+                    var name = Model.CurrencyNames.TryGetValue(rate.Key, out var n) ? n : "Currency";
+                    var symbol = Model.CurrencySymbols.TryGetValue(rate.Key, out var s) ? s : "";
+                    
+                    <div class="currency-grid-item @(isSelectedBase ? "d-none" : "")" data-currency="@rate.Key" data-name="@name">
+                        <div class="grid-item-left">
+                            <div class="currency-flag-circle">
+                                @rate.Key.Substring(0, Math.Min(2, rate.Key.Length))
+                            </div>
+                            <div>
+                                <div class="currency-code-main">@rate.Key</div>
+                                <div class="currency-name-sub">@name</div>
+                            </div>
+                        </div>
+                        <div class="grid-item-right">
+                            <div class="grid-item-rate text-primary" data-raw-rate="@rate.Value">
+                                @symbol@rate.Value.ToString("F4")
+                            </div>
+                            <div class="grid-item-formula">
+                                1 @Model.BaseCurrency = @symbol@rate.Value.ToString("F2")
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Dialog for Currency Search and Selection -->
+<div class="currency-search-modal" id="currency-search-modal">
+    <div class="modal-content-card">
+        <div class="modal-header-section">
+            <div class="modal-title-row">
+                <h4 class="m-0 font-header" style="font-weight: 700;">Select Currency</h4>
+                <button type="button" class="modal-close-btn" id="modal-close-btn">&times;</button>
+            </div>
+            <div class="search-input-group">
+                <i class="bi bi-search"></i>
+                <input type="text" id="modal-search-input" class="modal-search-input" placeholder="Search currency by code or name..." autocomplete="off" />
+            </div>
+        </div>
+        <div class="currency-list-container" id="modal-currency-list">
+            @foreach (var nameKvp in Model.CurrencyNames.OrderBy(x => x.Key))
+            {
+                var code = nameKvp.Key;
+                var name = nameKvp.Value;
+                var symbol = Model.CurrencySymbols.TryGetValue(code, out var s) ? s : "";
+                
+                <div class="currency-list-item" data-code="@code" data-name="@name" data-symbol="@symbol">
+                    <div class="currency-info-left">
+                        <div class="currency-flag-circle">@code.Substring(0, Math.Min(2, code.Length))</div>
+                        <div>
+                            <span class="currency-code-main">@code</span>
+                            <span class="currency-name-sub d-block">@name</span>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(symbol))
+                    {
+                        <span class="badge bg-secondary-subtle text-secondary font-monospace" style="font-size: 0.85rem;">@symbol</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Inject initial data from MVC model to client script
+        window.initialForexData = {
+            baseCurrency: '@Model.BaseCurrency',
+            targetCurrency: '@Model.TargetCurrency',
+            rates: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Rates)),
+            currencyNames: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CurrencyNames)),
+            currencySymbols: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CurrencySymbols))
+        };
+    </script>
+}

@@ -1,0 +1,17 @@
+## Ignore Visual Studio & .NET build artifacts
+[Bb]in/
+[Oo]bj/
+[Log]/
+[Tt]mp/
+.vs/
+.gemini/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Ignore OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
